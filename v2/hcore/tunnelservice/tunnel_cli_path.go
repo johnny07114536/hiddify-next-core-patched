@@ -25,7 +25,8 @@ func resolveTunnelCliExecutable(binFolder string) string {
 func tunnelCliCandidates() []string {
 	switch runtime.GOOS {
 	case "windows":
-		return []string{"HiddifyCli.exe", "LemiVPNCli.exe"}
+		// LemiVPN desktop build ships the helper as LemiVPNCli.exe (see windows/CMakeLists.txt).
+		return []string{"LemiVPNCli.exe"}
 	default:
 		return []string{"HiddifyCli"}
 	}
