@@ -20,7 +20,26 @@ var _ ex.Extension = (*AdminServiceExtension)(nil)
 type AdminServiceExtension struct {
 	ex.Base[AdminServiceExtensionData]
 	tunInboundOptions *option.TunInboundOptions
-	socksOptions      *option.SocksInboundOptions
+	localProxyPort    int32
+	serverUsername    string
+	serverPassword    string
+}
+
+func (b *AdminServiceExtension) captureLocalProxy(inb option.Inbound) {
+	switch inb.Type {
+	case C.TypeSOCKS:
+		if d, ok := inb.Options.(*option.SocksInboundOptions); ok {
+			b.localProxyPort = int32(d.ListenPort)
+			if d.Users != nil && len(d.Users) > 0 {
+				b.serverUsername = d.Users[0].Username
+				b.serverPassword = d.Users[0].Password
+			}
+		}
+	case C.TypeMixed:
+		if d, ok := inb.Options.(*option.HTTPMixedInboundOptions); ok {
+			b.localProxyPort = int32(d.ListenPort)
+		}
+	}
 }
 
 func (b *AdminServiceExtension) OnMainServicePreStart(singconfig *option.Options) error {
@@ -31,15 +50,11 @@ func (b *AdminServiceExtension) OnMainServicePreStart(singconfig *option.Options
 
 	for _, inb := range singconfig.Inbounds {
 		if inb.Type == C.TypeTun {
-			if d, ok := inb.Options.(option.TunInboundOptions); ok {
-				b.tunInboundOptions = &d
+			if d, ok := inb.Options.(*option.TunInboundOptions); ok {
+				b.tunInboundOptions = d
 			}
 		} else {
-			if inb.Type == C.TypeSOCKS {
-				if d, ok := inb.Options.(option.SocksInboundOptions); ok {
-					b.socksOptions = &d
-				}
-			}
+			b.captureLocalProxy(inb)
 			newInbounds = append(newInbounds, inb)
 		}
 	}
@@ -49,28 +64,22 @@ func (b *AdminServiceExtension) OnMainServicePreStart(singconfig *option.Options
 }
 
 func (b *AdminServiceExtension) OnMainServiceStart() error {
-	if b.tunInboundOptions == nil || b.socksOptions == nil {
+	if b.tunInboundOptions == nil || b.localProxyPort == 0 {
 		return nil
-	}
-	username := ""
-	password := ""
-	if b.socksOptions.Users != nil && len(b.socksOptions.Users) > 0 {
-		username = b.socksOptions.Users[0].Username
-		password = b.socksOptions.Users[0].Password
 	}
 	return tunnelservice.ActivateTunnelService(&tunnelservice.TunnelStartRequest{
 		// Ipv6:                   len(b.tunInboundOptions.Inet6Address) > 0,
 		Ipv6:                   true,
-		ServerPort:             int32(b.socksOptions.ListenPort),
-		ServerUsername:         username,
-		ServerPassword:         password,
+		ServerPort:             b.localProxyPort,
+		ServerUsername:         b.serverUsername,
+		ServerPassword:         b.serverPassword,
 		StrictRoute:            b.tunInboundOptions.StrictRoute,
 		Stack:                  b.tunInboundOptions.Stack,
 		EndpointIndependentNat: b.tunInboundOptions.EndpointIndependentNat,
 	})}
 
 func (b *AdminServiceExtension) OnMainServiceClose() error {
-	if b.tunInboundOptions == nil || b.socksOptions == nil {
+	if b.tunInboundOptions == nil || b.localProxyPort == 0 {
 		return nil
 	}
 	return tunnelservice.DeactivateTunnelService()
