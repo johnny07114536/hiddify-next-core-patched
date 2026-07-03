@@ -58,7 +58,7 @@ func (b *AdminServiceExtension) OnMainServiceStart() error {
 		username = b.socksOptions.Users[0].Username
 		password = b.socksOptions.Users[0].Password
 	}
-	tunnelservice.ActivateTunnelService(&tunnelservice.TunnelStartRequest{
+	return tunnelservice.ActivateTunnelService(&tunnelservice.TunnelStartRequest{
 		// Ipv6:                   len(b.tunInboundOptions.Inet6Address) > 0,
 		Ipv6:                   true,
 		ServerPort:             int32(b.socksOptions.ListenPort),
@@ -67,9 +67,7 @@ func (b *AdminServiceExtension) OnMainServiceStart() error {
 		StrictRoute:            b.tunInboundOptions.StrictRoute,
 		Stack:                  b.tunInboundOptions.Stack,
 		EndpointIndependentNat: b.tunInboundOptions.EndpointIndependentNat,
-	})
-	return nil
-}
+	})}
 
 func (b *AdminServiceExtension) OnMainServiceClose() error {
 	if b.tunInboundOptions == nil || b.socksOptions == nil {

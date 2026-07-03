@@ -143,18 +143,10 @@ func runTunnelService(opt *TunnelStartRequest) (bool, error) {
 }
 
 func getTunnelServicePath() string {
-	var fullPath string
-	exePath, _ := os.Executable()
-	binFolder := filepath.Dir(exePath)
-	switch runtime.GOOS {
-	case "windows":
-		fullPath = "HiddifyCli.exe"
-	case "darwin":
-		fallthrough
-	default:
-		fullPath = "HiddifyCli"
+	exePath, err := os.Executable()
+	if err != nil {
+		return ""
 	}
-
-	abspath, _ := filepath.Abs(filepath.Join(binFolder, fullPath))
-	return abspath
+	binFolder := filepath.Dir(exePath)
+	return resolveTunnelCliExecutable(binFolder)
 }
