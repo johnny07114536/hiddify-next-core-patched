@@ -4,6 +4,7 @@ import (
 	"github.com/sagernet/sing-box/option"
 
 	ex "github.com/hiddify/hiddify-core/extension"
+	hcore "github.com/hiddify/hiddify-core/v2/hcore"
 	tunnelservice "github.com/hiddify/hiddify-core/v2/hcore/tunnelservice"
 	hutils "github.com/hiddify/hiddify-core/v2/hutils"
 	C "github.com/sagernet/sing-box/constant"
@@ -23,7 +24,7 @@ type AdminServiceExtension struct {
 }
 
 func (b *AdminServiceExtension) OnMainServicePreStart(singconfig *option.Options) error {
-	if hutils.TunAllowed() {
+	if hutils.TunAllowed() && !hcore.PreferTunService() {
 		return nil
 	}
 	newInbounds := make([]option.Inbound, 0, len(singconfig.Inbounds))

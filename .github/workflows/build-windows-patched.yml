@@ -1,0 +1,47 @@
+name: Build Windows Core (patched)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows-amd64:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+
+      - name: Init submodules (HTTPS)
+        run: |
+          git config --global url."https://github.com/".insteadOf git@github.com:
+          git config --global --add url."https://github.com/".insteadOf ssh://git@github.com/
+          git submodule sync --recursive
+          git submodule update --init --recursive --depth 1
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          check-latest: false
+
+      - name: Setup MinGW
+        uses: egor-tensin/setup-mingw@v2
+        with:
+          platform: x64
+
+      - name: Build windows-amd64
+        run: make windows-amd64
+        env:
+          CODE_VERSION: ""
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hiddify-lib-windows-amd64-patched
+          path: |
+            bin/hiddify-core.dll
+            bin/HiddifyCli.exe
+            bin/libcronet.dll
+          retention-days: 7
